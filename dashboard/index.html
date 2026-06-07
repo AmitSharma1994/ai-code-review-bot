@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Code Review Bot — Dashboard</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+           background: #0d1117; color: #c9d1d9; padding: 24px; }
+    h1 { color: #58a6ff; }
+    .row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .card { background: #161b22; border: 1px solid #30363d; padding: 16px 18px; border-radius: 8px; flex: 1 1 320px; }
+    input, button, select { background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 10px; border-radius: 6px; }
+    button { background: #238636; color: white; border-color: #2ea043; cursor: pointer; }
+    button:hover { background: #2ea043; }
+    pre { background: #010409; padding: 12px; border-radius: 6px; max-height: 480px; overflow: auto; }
+    label { display: block; margin-bottom: 4px; font-size: 12px; color: #8b949e; }
+    .row-input { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <h1>🤖 AI Code Review Bot</h1>
+
+  <div class="row">
+    <div class="card">
+      <h2>Trigger review</h2>
+      <div class="row-input"><label>Repository URL</label>
+        <input id="repoUrl" style="width:100%" placeholder="https://github.com/org/repo.git" /></div>
+      <div class="row-input"><label>Branch</label>
+        <input id="branch" value="main" /></div>
+      <div class="row-input"><label>
+        <input type="checkbox" id="autoFix" checked /> Auto-fix issues</label></div>
+      <div class="row-input"><label>
+        <input type="checkbox" id="openPr" checked /> Open pull request</label></div>
+      <div class="row-input"><label>
+        <input type="checkbox" id="incremental" checked /> Incremental</label></div>
+      <div class="row-input"><label>Notify emails (comma-separated)</label>
+        <input id="emails" style="width:100%" placeholder="dev@example.com" /></div>
+      <button onclick="trigger()">Start review</button>
+      <div id="taskId" style="margin-top:8px; font-family: monospace;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Status</h2>
+      <div class="row-input"><label>Task ID</label>
+        <input id="statusId" style="width:100%" /></div>
+      <button onclick="poll()">Refresh</button>
+      <pre id="statusJson">No task selected</pre>
+    </div>
+
+    <div class="card">
+      <h2>Health</h2>
+      <button onclick="health()">Check</button>
+      <pre id="healthJson">click "Check"</pre>
+    </div>
+  </div>
+
+  <script>
+    async function trigger() {
+      const body = {
+        repo_url: document.getElementById("repoUrl").value,
+        branch:   document.getElementById("branch").value,
+        auto_fix: document.getElementById("autoFix").checked,
+        open_pr:  document.getElementById("openPr").checked,
+        incremental: document.getElementById("incremental").checked,
+        notify_emails: (document.getElementById("emails").value || "").split(",").map(s => s.trim()).filter(Boolean),
+      };
+      const r = await fetch("/api/v1/reviews", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+      const j = await r.json();
+      document.getElementById("taskId").textContent = "Task ID: " + j.task_id;
+      document.getElementById("statusId").value = j.task_id;
+    }
+    async function poll() {
+      const id = document.getElementById("statusId").value.trim();
+      if (!id) return;
+      const r = await fetch("/api/v1/reviews/" + id);
+      document.getElementById("statusJson").textContent = JSON.stringify(await r.json(), null, 2);
+    }
+    async function health() {
+      const r = await fetch("/api/v1/health");
+      document.getElementById("healthJson").textContent = JSON.stringify(await r.json(), null, 2);
+    }
+  </script>
+</body>
+</html>

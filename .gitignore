@@ -1,0 +1,65 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# =========================
+# Maven / Java / Spring Boot
+# =========================
+target/
+*.jar
+*.war
+*.ear
+*.class
+*.log
+*.tmp
+*.orig
+
+# Maven Wrapper
+!.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot
+spring-boot-sample/target/
+**/target/
+
+# Dependency directories
+dependency-reduced-pom.xml
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.eclipse/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+audit.log
+logs/
+
+# Temporary files
+*.swp
+*.swo
+*~
+
+# Misc
+.workdir/

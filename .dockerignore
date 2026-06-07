@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.env
+.workdir
+audit.log
+*.log
+.pytest_cache
+.mypy_cache
+htmlcov
+dist
+build
+node_modules
+examples/spring-boot-sample/target
+examples/spring-boot-sample/.gradle

@@ -1,0 +1,72 @@
+# Drop this file into a Java repo's `.github/workflows/` to have the AI bot
+# review every pull request and post a Pull Request comment with results.
+name: AI Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+
+      - name: Install bot
+        run: |
+          pip install --upgrade pip
+          # In practice, publish this package to a private index or use Docker.
+          pip install git+https://github.com/your-org/code-review-bot.git@main
+
+      - name: Run AI review
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SMTP_HOST:    ${{ secrets.SMTP_HOST }}
+          SMTP_USER:    ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM:    ${{ secrets.SMTP_FROM }}
+        run: |
+          code-review-bot run \
+            --repo "${{ github.event.pull_request.head.repo.clone_url }}" \
+            --branch "${{ github.event.pull_request.head.ref }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --no-open-pr --no-auto-fix \
+            --out review-result.json
+
+      - name: Comment on PR
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const r = JSON.parse(fs.readFileSync('review-result.json', 'utf8'));
+            const body = [
+              `## 🤖 AI Code Review`,
+              `- Files reviewed: **${r.file_reviews.length}**`,
+              `- Issues found: **${r.file_reviews.reduce((a,f)=>a+f.issues.length,0)}**`,
+              `- Risk: **${r.risk?.overall_risk ?? 'N/A'}**`,
+              ``,
+              `<details><summary>Top issues</summary>`,
+              ``,
+              ...r.file_reviews.flatMap(f => f.issues.slice(0, 3).map(i =>
+                `- [${i.severity}] \`${f.file_path}:${i.line_start}\` — ${i.title}`
+              )),
+              ``,
+              `</details>`,
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body,
+            });

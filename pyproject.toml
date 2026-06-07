@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code-review-bot"
+version = "1.0.0"
+description = "Enterprise-grade Automated AI Code Review Bot for Java applications, powered by Groq."
+authors = [{ name = "Platform Engineering" }]
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+code-review-bot = "code_review_bot.main:cli"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-q --strict-markers"
+
+[tool.pylint.MASTER]
+disable = ["C0114", "C0115", "C0116", "R0903"]
+max-line-length = 120

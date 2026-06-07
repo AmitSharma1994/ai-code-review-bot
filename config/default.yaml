@@ -1,0 +1,70 @@
+# Bot configuration. Values can be overridden by environment variables.
+
+groq:
+  model: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+  fix_model: ${GROQ_FIX_MODEL:-qwen2.5-coder-32b}
+  base_url: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+  max_tokens: 4096
+  temperature: 0.1
+  request_timeout_s: 60
+  max_retries: 5
+  rate_limit_rpm: 60
+
+pipeline:
+  max_concurrent_files: 4
+  chunk_tokens: 2500
+  chunk_overlap_tokens: 200
+  max_file_bytes: 200000
+  confidence_threshold: 0.7
+  rollback_on_test_failure: true
+  human_approval_mode: false
+  incremental_review: true
+  skip_globs:
+    - "**/target/**"
+    - "**/build/**"
+    - "**/generated-sources/**"
+    - "**/generated/**"
+    - "**/*Test.java"   # tests are scanned with a separate, lighter prompt
+    - "**/*Tests.java"
+
+review:
+  categories:
+    - bug
+    - security
+    - performance
+    - memory_leak
+    - bad_practice
+    - code_smell
+    - solid_violation
+    - naming
+    - thread_safety
+    - exception_handling
+    - duplicate_code
+    - sql_injection
+    - hardcoded_secret
+    - logging
+    - api_design
+    - test_coverage
+  severity_weights:
+    CRITICAL: 10
+    HIGH: 6
+    MEDIUM: 3
+    LOW: 1
+    INFO: 0.2
+
+build:
+  maven_cmd: "mvn -B -ntp -q"
+  gradle_cmd: "./gradlew --no-daemon -q"
+  test_timeout_s: 1800
+  fail_fast: true
+
+git:
+  bot_branch_prefix: "ai-review/"
+  commit_message_template: "chore(ai-review): apply automated fixes [skip ci]"
+  pr_title_template: "🤖 AI Code Review: {repo} ({sha_short})"
+
+notifications:
+  email_template: "templates/email_report.html"
+  slack_enabled: ${SLACK_ENABLED:-true}
+  jira_enabled: ${JIRA_ENABLED:-false}
+  sonarqube_enabled: ${SONARQUBE_ENABLED:-false}

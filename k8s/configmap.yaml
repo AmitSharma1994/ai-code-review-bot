@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: review-bot-config
+  namespace: code-review-bot
+data:
+  REDIS_URL: "redis://redis:6379/0"
+  CELERY_BROKER_URL: "redis://redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+  WORK_DIR: "/var/lib/review-bot/work"
+  MAX_CONCURRENT_FILES: "4"
+  GROQ_MODEL: "llama-3.3-70b-versatile"
+  GROQ_FIX_MODEL: "qwen2.5-coder-32b"
+  HUMAN_APPROVAL_MODE: "false"
+  INCREMENTAL_REVIEW: "true"
+  ROLLBACK_ON_TEST_FAILURE: "true"
+  LOG_LEVEL: "INFO"

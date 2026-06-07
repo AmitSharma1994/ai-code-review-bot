@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review-bot-worker
+  namespace: code-review-bot
+  labels: { app: review-bot-worker }
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { app: review-bot-worker }
+  template:
+    metadata:
+      labels: { app: review-bot-worker }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: worker
+          image: ghcr.io/your-org/code-review-bot-worker:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef: { name: review-bot-config }
+            - secretRef:    { name: review-bot-secrets }
+          volumeMounts:
+            - name: work
+              mountPath: /var/lib/review-bot/work
+          resources:
+            requests: { cpu: "250m", memory: "512Mi" }
+            limits:   { cpu: "2",    memory: "2Gi"   }
+      volumes:
+        - name: work
+          emptyDir: { sizeLimit: 2Gi }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: review-bot-worker
+  namespace: code-review-bot
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: review-bot-worker
+  minReplicas: 2
+  maxReplicas: 16
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
